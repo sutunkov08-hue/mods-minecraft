@@ -45,6 +45,8 @@ public class SoulMenuScreen extends Screen {
     private int selected = -1;
     private int scroll = 0;
     private ButtonWidget transformButton;
+    private ButtonWidget prevButton;
+    private ButtonWidget nextButton;
 
     private int soulAreaX;
     private int soulAreaY;
@@ -80,7 +82,7 @@ public class SoulMenuScreen extends Screen {
         infoX = x0 + 190;
         infoY = mobAreaY + mobAreaH + 8;
         rowY = y0 + PANEL_H - 26;
-        visibleSlots = (PANEL_W - 16) / 18;
+        visibleSlots = (PANEL_W - 48) / 18;
 
         soulIds = creative ? allMobIds() : new ArrayList<>(ClientSoulData.souls);
         soulStacks.clear();
@@ -100,8 +102,29 @@ public class SoulMenuScreen extends Screen {
                 .dimensions(x0 + 10, y0 + 78, 70, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("X"), b -> close())
                 .dimensions(x0 + 10, y0 + 104, 70, 14).build());
+        prevButton = addDrawableChild(ButtonWidget.builder(Text.literal("<"), b -> scrollBy(-1))
+                .dimensions(x0 + 6, rowY - 4, 14, 22).build());
+        nextButton = addDrawableChild(ButtonWidget.builder(Text.literal(">"), b -> scrollBy(1))
+                .dimensions(x0 + PANEL_W - 20, rowY - 4, 14, 22).build());
 
         refreshTransformButton();
+        refreshScrollButtons();
+    }
+
+    private void scrollBy(int direction) {
+        int maxScroll = Math.max(0, soulIds.size() - visibleSlots);
+        scroll = MathHelper.clamp(scroll + direction, 0, maxScroll);
+        refreshScrollButtons();
+    }
+
+    private void refreshScrollButtons() {
+        int maxScroll = Math.max(0, soulIds.size() - visibleSlots);
+        if (prevButton != null) {
+            prevButton.active = scroll > 0;
+        }
+        if (nextButton != null) {
+            nextButton.active = scroll < maxScroll;
+        }
     }
 
     public static List<Identifier> allMobIds() {
@@ -250,7 +273,7 @@ public class SoulMenuScreen extends Screen {
     }
 
     private int rowX() {
-        return x0 + 8;
+        return x0 + 24;
     }
 
     private LivingEntity getRenderEntity(Identifier mobId) {
@@ -298,6 +321,7 @@ public class SoulMenuScreen extends Screen {
         int newScroll = MathHelper.clamp(scroll - (int) Math.signum(amount), 0, maxScroll);
         if (newScroll != scroll) {
             scroll = newScroll;
+            refreshScrollButtons();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, amount);

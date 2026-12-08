@@ -1,28 +1,23 @@
 package com.mobsouls.client;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public final class ClientGhostManager {
     private static final Map<UUID, Identifier> DISGUISES = new HashMap<>();
     private static final Map<UUID, LivingEntity> GHOSTS = new HashMap<>();
-    private static final Set<UUID> FAKE_HIDDEN = new HashSet<>();
+    private static final Map<UUID, Vec3d> LAST_POS = new HashMap<>();
     private static int nextGhostId = -900000;
 
     private ClientGhostManager() {
@@ -36,10 +31,14 @@ public final class ClientGhostManager {
         }
     }
 
+    public static Identifier getDisguise(UUID uuid) {
+        return DISGUISES.get(uuid);
+    }
+
     public static void clearAll() {
         DISGUISES.clear();
         GHOSTS.clear();
-        FAKE_HIDDEN.clear();
+        LAST_POS.clear();
     }
 
     public static void tick(MinecraftClient client) {
@@ -53,7 +52,7 @@ public final class ClientGhostManager {
                     : client.world.getPlayerByUuid(uuid);
             Identifier morphId = DISGUISES.get(uuid);
             if (target == null || morphId == null) {
-                unhideAndRemove(client, uuid);
+                removeGhost(client, uuid);
                 continue;
             }
             LivingEntity ghost = GHOSTS.get(uuid);
@@ -67,29 +66,41 @@ public final class ClientGhostManager {
                 GHOSTS.put(uuid, ghost);
             }
             updateGhost(client, ghost, target, uuid);
-            if (!target.hasStatusEffect(StatusEffects.INVISIBILITY)) {
-                target.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 220, 0, true, false, false));
-                FAKE_HIDDEN.add(uuid);
-            }
         }
         for (UUID uuid : new ArrayList<>(GHOSTS.keySet())) {
             if (!DISGUISES.containsKey(uuid)) {
-                unhideAndRemove(client, uuid);
+                removeGhost(client, uuid);
             }
         }
     }
 
     private static void updateGhost(MinecraftClient client, LivingEntity ghost, LivingEntity target, UUID uuid) {
+        Vec3d last = LAST_POS.get(uuid);
+        double oldX = ghost.getX();
+        double oldY = ghost.getY();
+        double oldZ = ghost.getZ();
         ghost.refreshPositionAndAngles(target.getX(), target.getY(), target.getZ(), target.getYaw(), target.getPitch());
+        if (last != null) {
+            ghost.prevX = oldX;
+            ghost.prevY = oldY;
+            ghost.prevZ = oldZ;
+            ghost.updateLimbs(false);
+        }
+        LAST_POS.put(uuid, target.getPos());
         ghost.headYaw = target.headYaw;
         ghost.bodyYaw = target.bodyYaw;
         ghost.prevHeadYaw = target.prevHeadYaw;
         ghost.prevBodyYaw = target.prevBodyYaw;
         ghost.setSneaking(target.isSneaking());
+        ghost.setSwimming(target.isSwimming());
         ghost.fallDistance = 0.0f;
         boolean firstPersonSelf = uuid.equals(client.player.getUuid())
                 && client.options.getPerspective().isFirstPerson();
         ghost.setInvisible(firstPersonSelf);
+
+        if (uuid.equals(client.player.getUuid())) {
+            client.player.calculateDimensions();
+        }
     }
 
     private static LivingEntity spawnGhost(MinecraftClient client, Identifier morphId) {
@@ -114,17 +125,6 @@ public final class ClientGhostManager {
         if (ghost != null) {
             ghost.setRemoved(Entity.RemovalReason.DISCARDED);
         }
-    }
-
-    private static void unhideAndRemove(MinecraftClient client, UUID uuid) {
-        removeGhost(client, uuid);
-        if (FAKE_HIDDEN.remove(uuid)) {
-            PlayerEntity target = uuid.equals(client.player.getUuid())
-                    ? client.player
-                    : client.world.getPlayerByUuid(uuid);
-            if (target != null) {
-                target.removeStatusEffect(StatusEffects.INVISIBILITY);
-            }
-        }
+        LAST_POS.remove(uuid);
     }
 }

@@ -9,6 +9,10 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.projectile.ArrowEntity;
+import net.minecraft.entity.projectile.FireballEntity;
+import net.minecraft.entity.projectile.SmallFireballEntity;
+import net.minecraft.entity.projectile.thrown.SnowballEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -52,8 +56,13 @@ public final class MorphManager {
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             absorbSouls(player, state);
             SoulState.PlayerData data = state.dataFor(player.getUuid());
-            if (data.morph != null && server.getTicks() % 40 == 0) {
-                MobAbilities.forType(Registries.ENTITY_TYPE.get(data.morph)).applyTo(player);
+            if (data.morph != null) {
+                if (server.getTicks() % 40 == 0) {
+                    MobAbilities.forType(Registries.ENTITY_TYPE.get(data.morph)).applyTo(player);
+                }
+                if (server.getTicks() % 20 == 0) {
+                    player.calculateDimensions();
+                }
             }
         }
     }
@@ -96,6 +105,7 @@ public final class MorphManager {
         data.setMorph(mobId);
         state.markDirty();
         applyMobForm(player, mobId);
+        player.calculateDimensions();
         MorphNetworking.sync(player);
         MorphNetworking.broadcastMorph(player, player.getServer(), mobId);
         player.getWorld().playSound(null, player.getBlockPos(),
@@ -116,6 +126,9 @@ public final class MorphManager {
         state.markDirty();
         removeHealthModifier(player);
         player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
+        restoreAbilities(player);
+        player.setInvisible(false);
+        player.calculateDimensions();
         MorphNetworking.sync(player);
         MorphNetworking.broadcastMorph(player, player.getServer(), null);
         player.getWorld().playSound(null, player.getBlockPos(),
@@ -130,10 +143,12 @@ public final class MorphManager {
             return;
         }
         MobAbilities.MobAbility ability = MobAbilities.forType(Registries.ENTITY_TYPE.get(morph));
-        if (ability.effects.isEmpty() && !ability.teleportOnDamage) {
+        if (ability.effects.isEmpty() && !ability.teleportOnDamage && ability.ranged == MobAbilities.RangedKind.NONE) {
             MorphNetworking.sendActionbar(player, Text.translatable("msg.mobsouls.ability_none"));
             return;
         }
+        boolean isRanged = ability.ranged != MobAbilities.RangedKind.NONE;
+        long cooldown = isRanged ? 2000L : ABILITY_COOLDOWN_MS;
         long now = System.currentTimeMillis();
         long readyAt = ABILITY_COOLDOWNS.getOrDefault(player.getUuid(), 0L);
         if (now < readyAt) {
@@ -142,18 +157,64 @@ public final class MorphManager {
                     Text.translatable("msg.mobsouls.ability_cooldown", seconds));
             return;
         }
-        ABILITY_COOLDOWNS.put(player.getUuid(), now + ABILITY_COOLDOWN_MS);
+        ABILITY_COOLDOWNS.put(player.getUuid(), now + cooldown);
 
+        if (isRanged) {
+            shootRanged(player, ability.ranged);
+        }
         if (ability.teleportOnDamage) {
             teleportForward(player);
         }
-        for (MobAbilities.EffectDef def : ability.effects) {
-            player.addStatusEffect(new StatusEffectInstance(def.effect(), 200, def.amplifier() + 1, false, true, true));
+        if (!ability.effects.isEmpty() && !isRanged) {
+            for (MobAbilities.EffectDef def : ability.effects) {
+                player.addStatusEffect(new StatusEffectInstance(def.effect(), 200, def.amplifier() + 1, false, true, true));
+            }
+            player.getWorld().playSound(null, player.getBlockPos(),
+                    SoundEvents.ENTITY_EVOKER_CAST_SPELL, SoundCategory.PLAYERS, 1.0f, 1.0f);
         }
-        player.getWorld().playSound(null, player.getBlockPos(),
-                SoundEvents.ENTITY_EVOKER_CAST_SPELL, SoundCategory.PLAYERS, 1.0f, 1.0f);
         MorphNetworking.sendActionbar(player,
                 Text.translatable("msg.mobsouls.ability_used", ability.name()));
+    }
+
+    private static void shootRanged(ServerPlayerEntity player, MobAbilities.RangedKind kind) {
+        Vec3d look = player.getRotationVector();
+        switch (kind) {
+            case ARROW -> {
+                ArrowEntity arrow = new ArrowEntity(player.getWorld(), player);
+                arrow.setPosition(player.getX(), player.getEyeY() - 0.1, player.getZ());
+                arrow.setVelocity(look.x * 3.0, look.y * 3.0, look.z * 3.0);
+                arrow.setCritical(true);
+                player.getWorld().spawnEntity(arrow);
+                player.getWorld().playSound(null, player.getBlockPos(),
+                        SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            case GHAST_FIREBALL -> {
+                FireballEntity fireball = new FireballEntity(player.getWorld(), player,
+                        look.x * 2.0, look.y * 2.0, look.z * 2.0, 1);
+                player.getWorld().spawnEntity(fireball);
+                player.getWorld().playSound(null, player.getBlockPos(),
+                        SoundEvents.ENTITY_GHAST_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            case BLAZE_VOLLEY -> {
+                for (int i = -1; i <= 1; i++) {
+                    SmallFireballEntity fire = new SmallFireballEntity(player.getWorld(), player,
+                            (look.x + i * 0.08) * 0.7, look.y * 0.7, look.z * 0.7);
+                    player.getWorld().spawnEntity(fire);
+                }
+                player.getWorld().playSound(null, player.getBlockPos(),
+                        SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            case SNOWBALL -> {
+                SnowballEntity snowball = new SnowballEntity(player.getWorld(), player);
+                snowball.setPosition(player.getX(), player.getEyeY() - 0.1, player.getZ());
+                snowball.setVelocity(look.x * 1.6, look.y * 1.6 + 0.1, look.z * 1.6);
+                player.getWorld().spawnEntity(snowball);
+                player.getWorld().playSound(null, player.getBlockPos(),
+                        SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            default -> {
+            }
+        }
     }
 
     private static void teleportForward(ServerPlayerEntity player) {
@@ -200,7 +261,21 @@ public final class MorphManager {
                     "mobsouls_morph_health", bonus, EntityAttributeModifier.Operation.ADDITION));
         }
         player.setHealth(player.getMaxHealth());
-        MobAbilities.forType(type).applyTo(player);
+        MobAbilities.MobAbility ability = MobAbilities.forType(type);
+        ability.applyTo(player);
+
+        player.setInvisible(true);
+        restoreAbilities(player);
+        if (ability.canFly) {
+            player.getAbilities().allowFlying = true;
+            player.sendAbilitiesUpdate();
+        }
+    }
+
+    private static void restoreAbilities(ServerPlayerEntity player) {
+        player.getAbilities().allowFlying = player.isCreative() || player.isSpectator();
+        player.getAbilities().flying = player.getAbilities().flying && player.getAbilities().allowFlying;
+        player.sendAbilitiesUpdate();
     }
 
     private static void removeHealthModifier(ServerPlayerEntity player) {

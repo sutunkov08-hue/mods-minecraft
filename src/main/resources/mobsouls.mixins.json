@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.mobsouls.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ServerPlayerDimensionsMixin"
+  ],
+  "client": [
+    "ClientPlayerDimensionsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
