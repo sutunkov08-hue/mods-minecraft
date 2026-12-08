@@ -6,7 +6,9 @@
     "ServerPlayerDimensionsMixin"
   ],
   "client": [
-    "ClientPlayerDimensionsMixin"
+    "ClientPlayerDimensionsMixin",
+    "HideArmorMixin",
+    "HideHeldItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

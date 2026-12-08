@@ -19,6 +19,7 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -38,6 +39,7 @@ import java.util.UUID;
 
 public final class MorphManager {
     public static final UUID MORPH_HEALTH_UUID = UUID.fromString("7e8f5a01-6c2b-4b1f-9a3e-1f2c3d4e5f60");
+    public static final UUID MORPH_DAMAGE_UUID = UUID.fromString("8f9a6b12-7d3c-4c2a-b0f4-2a3b4c5d6e70");
     private static final Random RANDOM = Random.create();
     private static final long ABILITY_COOLDOWN_MS = 15000;
     private static final Map<UUID, Long> ABILITY_COOLDOWNS = new HashMap<>();
@@ -59,6 +61,7 @@ public final class MorphManager {
             if (data.morph != null) {
                 if (server.getTicks() % 40 == 0) {
                     MobAbilities.forType(Registries.ENTITY_TYPE.get(data.morph)).applyTo(player);
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 100, 0, true, false, false));
                 }
                 if (server.getTicks() % 20 == 0) {
                     player.calculateDimensions();
@@ -125,6 +128,8 @@ public final class MorphManager {
         data.setMorph(null);
         state.markDirty();
         removeHealthModifier(player);
+        removeDamageModifier(player);
+        player.removeStatusEffect(StatusEffects.INVISIBILITY);
         player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
         restoreAbilities(player);
         player.setInvisible(false);
@@ -264,6 +269,17 @@ public final class MorphManager {
         MobAbilities.MobAbility ability = MobAbilities.forType(type);
         ability.applyTo(player);
 
+        EntityAttributeInstance damageAttr = player.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        damageAttr.removeModifier(MORPH_DAMAGE_UUID);
+        double baseDamage = damageAttr.getBaseValue();
+        double targetDamage = Math.max(0.0, stats.attackDamage());
+        double damageBonus = targetDamage - baseDamage;
+        if (Math.abs(damageBonus) > 0.01) {
+            damageAttr.addTemporaryModifier(new EntityAttributeModifier(MORPH_DAMAGE_UUID,
+                    "mobsouls_morph_damage", damageBonus, EntityAttributeModifier.Operation.ADDITION));
+        }
+
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 220, 0, true, false, false));
         player.setInvisible(true);
         restoreAbilities(player);
         if (ability.canFly) {
@@ -281,6 +297,13 @@ public final class MorphManager {
     private static void removeHealthModifier(ServerPlayerEntity player) {
         EntityAttributeInstance attr = player.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
         attr.removeModifier(MORPH_HEALTH_UUID);
+    }
+
+    private static void removeDamageModifier(ServerPlayerEntity player) {
+        EntityAttributeInstance attr = player.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        if (attr != null) {
+            attr.removeModifier(MORPH_DAMAGE_UUID);
+        }
     }
 
     private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {

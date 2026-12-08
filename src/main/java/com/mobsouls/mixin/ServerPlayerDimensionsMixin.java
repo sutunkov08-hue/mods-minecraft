@@ -26,4 +26,17 @@ public class ServerPlayerDimensionsMixin {
         }
         cir.setReturnValue(Registries.ENTITY_TYPE.get(morph).getDimensions());
     }
+
+    @Inject(method = "getEyeHeight(Lnet/minecraft/entity/EntityPose;)F", at = @At("HEAD"), cancellable = true)
+    private void mobsouls$morphEyeHeight(EntityPose pose, CallbackInfoReturnable<Float> cir) {
+        PlayerEntity self = (PlayerEntity) (Object) this;
+        if (self.getWorld().isClient() || !(self instanceof ServerPlayerEntity player)) {
+            return;
+        }
+        Identifier morph = SoulState.get(player.getServer()).dataFor(player.getUuid()).morph;
+        if (morph == null) {
+            return;
+        }
+        cir.setReturnValue(Registries.ENTITY_TYPE.get(morph).getDimensions().height * 0.85f);
+    }
 }
