@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "mobsouls",
+  "version": "${version}",
+  "name": "Mob Souls",
+  "description": "Kill mobs to capture their souls. Open the soul menu with V, inspect mob stats and transform into them, gaining their hearts and abilities.",
+  "authors": [
+    "MobSouls Team"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/mobsouls/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.mobsouls.MobSouls"
+    ],
+    "client": [
+      "com.mobsouls.client.MobSoulsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "fabric-api": "*",
+    "minecraft": "~1.20.1",
+    "java": ">=17"
+  }
+}
