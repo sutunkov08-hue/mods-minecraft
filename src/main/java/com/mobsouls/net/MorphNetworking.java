@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -29,12 +30,20 @@ public final class MorphNetworking {
                 }
             });
         });
+        ServerPlayNetworking.registerGlobalReceiver(MobSouls.ABILITY_CHANNEL, (server, player, handler, buf, responseSender) -> {
+            server.execute(() -> MorphManager.activateAbility(player));
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             server.execute(() -> {
                 sync(handler.player);
                 MorphManager.reapply(handler.player);
+                broadcastMorph(handler.player, handler.player.getServer(), stateMorph(handler.player));
             });
         });
+    }
+
+    private static Identifier stateMorph(ServerPlayerEntity player) {
+        return SoulState.get(player.getServer()).dataFor(player.getUuid()).morph;
     }
 
     public static void sync(ServerPlayerEntity player) {
@@ -52,7 +61,23 @@ public final class MorphNetworking {
         ServerPlayNetworking.send(player, MobSouls.SOUL_SYNC_CHANNEL, buf);
     }
 
+    public static void broadcastMorph(ServerPlayerEntity player, MinecraftServer server, Identifier morph) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeUuid(player.getUuid());
+        buf.writeBoolean(morph != null);
+        if (morph != null) {
+            buf.writeIdentifier(morph);
+        }
+        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList()) {
+            ServerPlayNetworking.send(other, MobSouls.MORPH_SYNC_CHANNEL, buf);
+        }
+    }
+
     public static void sendActionbar(ServerPlayerEntity player, Text text) {
         player.sendMessage(text.copy().formatted(Formatting.AQUA), true);
+    }
+
+    public static void sendErrorbar(ServerPlayerEntity player, Text text) {
+        player.sendMessage(text.copy().formatted(Formatting.RED), true);
     }
 }

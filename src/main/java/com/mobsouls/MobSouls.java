@@ -19,7 +19,9 @@ public class MobSouls implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final Identifier MORPH_CHANNEL = new Identifier(MOD_ID, "morph");
+    public static final Identifier ABILITY_CHANNEL = new Identifier(MOD_ID, "ability");
     public static final Identifier SOUL_SYNC_CHANNEL = new Identifier(MOD_ID, "soul_sync");
+    public static final Identifier MORPH_SYNC_CHANNEL = new Identifier(MOD_ID, "morph_sync");
 
     public static final Item SOUL = new SoulItem(new Item.Settings().maxCount(16).rarity(Rarity.EPIC));
 

@@ -19,7 +19,6 @@
   "msg.mobsouls.morphed": "You transformed: %s",
   "msg.mobsouls.unmorphed": "You are a player again",
   "msg.mobsouls.no_soul": "You don't have this soul",
-
   "ability.mobsouls.none": "No special ability",
   "ability.mobsouls.none.desc": "This mob grants no ability.",
   "ability.mobsouls.dark_flesh": "Dark Flesh",
@@ -53,5 +52,12 @@
   "ability.mobsouls.frost_armor": "Frost Armor",
   "ability.mobsouls.frost_armor.desc": "Permanent Resistance I.",
   "ability.mobsouls.warrior": "Warrior Spirit",
-  "ability.mobsouls.warrior.desc": "Permanent Strength I."
+  "ability.mobsouls.warrior.desc": "Permanent Strength I.",
+  "key.mobsouls.ability": "Activate ability",
+  "key.mobsouls.creative_menu": "All-souls menu (creative)",
+  "msg.mobsouls.ability_used": "Ability used: %s",
+  "msg.mobsouls.ability_cooldown": "Ability recharging: %ss",
+  "msg.mobsouls.ability_none": "This mob has no activatable ability",
+  "msg.mobsouls.not_morphed": "You are not transformed",
+  "msg.mobsouls.creative_only": "All-souls menu is available only in creative mode"
 }

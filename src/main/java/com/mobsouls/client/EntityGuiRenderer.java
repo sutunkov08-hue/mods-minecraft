@@ -1,39 +1,45 @@
 package com.mobsouls.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.RotationAxis;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 public final class EntityGuiRenderer {
     private EntityGuiRenderer() {
     }
 
     public static void drawLivingEntity(MatrixStack matrices, LivingEntity entity, float x, float y,
-                                        float scale, float yaw) {
+                                        float scale, float yawOffset) {
         MinecraftClient client = MinecraftClient.getInstance();
-        entity.bodyYaw = yaw;
-        entity.headYaw = yaw;
-        entity.prevYaw = yaw;
-        entity.prevHeadYaw = yaw;
-        entity.prevBodyYaw = yaw;
+
+        float bodyYaw = 180.0f + yawOffset;
+        entity.bodyYaw = bodyYaw;
+        entity.prevBodyYaw = bodyYaw;
+        entity.setYaw(bodyYaw);
+        entity.setPitch(0.0f);
+        entity.headYaw = bodyYaw;
+        entity.prevHeadYaw = bodyYaw;
         entity.fallDistance = 0.0f;
 
         matrices.push();
-        matrices.translate(x, y, 100.0f);
-        matrices.scale(scale, scale, -scale);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+        matrices.translate(x, y, 50.0);
+        matrices.multiplyPositionMatrix(new Matrix4f().scaling(scale, scale, -scale));
+        matrices.multiply(new Quaternionf().rotateZ((float) Math.PI));
 
-        DiffuseLighting.enableGuiDepthLighting();
-        VertexConsumerProvider.Immediate immediate = client.getBufferBuilders().getEntityVertexConsumers();
+        DiffuseLighting.method_34742();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         dispatcher.setRenderShadows(false);
-        dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0f, 1.0f, matrices, immediate, 0xF000F0);
+        VertexConsumerProvider.Immediate immediate = client.getBufferBuilders().getEntityVertexConsumers();
+        RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0f, 1.0f, matrices, immediate, 0xF000F0));
         immediate.draw();
+        dispatcher.setRenderShadows(true);
         matrices.pop();
-        DiffuseLighting.disableGuiDepthLighting();
+        DiffuseLighting.enableGuiDepthLighting();
     }
 }

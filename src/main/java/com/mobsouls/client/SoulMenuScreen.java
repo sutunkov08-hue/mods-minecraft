@@ -3,24 +3,24 @@ package com.mobsouls.client;
 import com.mobsouls.MobSouls;
 import com.mobsouls.ability.MobStats;
 import com.mobsouls.item.SoulItem;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.registry.Registries;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.registry.Registries;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +35,8 @@ public class SoulMenuScreen extends Screen {
 
     private static final int[] SOUL_OVERLAYS = {0x3830C8FF, 0x389040FF, 0x38C848C8};
 
+    private final boolean creative;
+    private List<Identifier> soulIds = new ArrayList<>();
     private final List<ItemStack> soulStacks = new ArrayList<>();
     private final Map<Identifier, LivingEntity> renderCache = new HashMap<>();
 
@@ -54,12 +56,16 @@ public class SoulMenuScreen extends Screen {
     private int mobAreaH = 78;
     private int infoX;
     private int infoY;
-    private int rowX;
     private int rowY;
     private int visibleSlots;
 
-    public SoulMenuScreen() {
+    public SoulMenuScreen(boolean creative) {
         super(Text.translatable("gui.mobsouls.title"));
+        this.creative = creative;
+    }
+
+    public SoulMenuScreen() {
+        this(false);
     }
 
     @Override
@@ -76,18 +82,19 @@ public class SoulMenuScreen extends Screen {
         rowY = y0 + PANEL_H - 26;
         visibleSlots = (PANEL_W - 16) / 18;
 
+        soulIds = creative ? allMobIds() : new ArrayList<>(ClientSoulData.souls);
         soulStacks.clear();
-        for (Identifier id : ClientSoulData.souls) {
+        for (Identifier id : soulIds) {
             soulStacks.add(SoulItem.forMob(Registries.ENTITY_TYPE.get(id)));
         }
-        if (selected >= soulStacks.size()) {
-            selected = soulStacks.isEmpty() ? -1 : 0;
+        if (selected >= soulIds.size()) {
+            selected = soulIds.isEmpty() ? -1 : 0;
         }
 
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.transform"), b -> transform())
                 .dimensions(x0 + 10, y0 + 34, 70, 18).build());
         transformButton = (ButtonWidget) this.children().get(this.children().size() - 1);
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.player"), b -> unmorph())
+        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.player"), b -> MobSoulsClient.sendMorph(""))
                 .dimensions(x0 + 10, y0 + 56, 70, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.variation"), b -> cycleVariation())
                 .dimensions(x0 + 10, y0 + 78, 70, 18).build());
@@ -97,6 +104,25 @@ public class SoulMenuScreen extends Screen {
         refreshTransformButton();
     }
 
+    public static List<Identifier> allMobIds() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        List<Identifier> ids = new ArrayList<>();
+        if (client.world == null) {
+            return ids;
+        }
+        for (EntityType<?> type : Registries.ENTITY_TYPE) {
+            Entity entity = type.create(client.world);
+            if (entity instanceof LivingEntity && !(entity instanceof PlayerEntity)) {
+                ids.add(Registries.ENTITY_TYPE.getId(type));
+            }
+            if (entity != null) {
+                entity.setRemoved(Entity.RemovalReason.DISCARDED);
+            }
+        }
+        ids.sort(Comparator.comparing(id -> SoulItem.mobName(id).getString()));
+        return ids;
+    }
+
     private void refreshTransformButton() {
         if (transformButton != null) {
             transformButton.active = selected >= 0;
@@ -104,24 +130,14 @@ public class SoulMenuScreen extends Screen {
     }
 
     private void transform() {
-        if (selected < 0 || selected >= ClientSoulData.souls.size()) {
+        if (selected < 0 || selected >= soulIds.size()) {
             return;
         }
-        sendMorph(ClientSoulData.souls.get(selected).toString());
-    }
-
-    private void unmorph() {
-        sendMorph("");
+        MobSoulsClient.sendMorph(soulIds.get(selected).toString());
     }
 
     private void cycleVariation() {
         MobSoulsClient.soulStyle = (MobSoulsClient.soulStyle + 1) % SOUL_OVERLAYS.length;
-    }
-
-    private void sendMorph(String mobId) {
-        PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeString(mobId);
-        ClientPlayNetworking.send(MobSouls.MORPH_CHANNEL, buf);
     }
 
     @Override
@@ -138,20 +154,19 @@ public class SoulMenuScreen extends Screen {
         context.drawTextWithShadow(this.textRenderer,
                 Text.translatable("gui.mobsouls.current_form", formName), x0 + 96, y0 + 18, 0xFF9ADCFF);
 
-        renderSoulSection(context, mouseX, mouseY, delta);
+        renderSoulSection(context, delta);
         renderMobSection(context);
-
         renderSoulRow(context, mouseX, mouseY);
 
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private void renderSoulSection(DrawContext context, int mouseX, int mouseY, float delta) {
+    private void renderSoulSection(DrawContext context, float delta) {
         drawPanel(context, soulAreaX, soulAreaY, soulAreaW, soulAreaH);
         context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("gui.mobsouls.soul_caption"),
                 soulAreaX + soulAreaW / 2, soulAreaY - 10, 0xFF6FE0FF);
 
-        Identifier mobId = selected >= 0 ? ClientSoulData.souls.get(selected) : null;
+        Identifier mobId = selected >= 0 ? soulIds.get(selected) : null;
         if (mobId == null) {
             return;
         }
@@ -159,14 +174,16 @@ public class SoulMenuScreen extends Screen {
         if (entity == null) {
             return;
         }
-        float bob = MathHelper.sin((client.world == null ? 0 : client.world.getTime()) % 1000L * 0.08f) * 3.0f;
+        long time = client.world == null ? 0 : client.world.getTime();
+        float bob = MathHelper.sin(time % 1000L * 0.08f) * 3.0f;
         float cx = soulAreaX + soulAreaW / 2.0f;
         float cy = soulAreaY + soulAreaH / 2.0f + bob;
         float scale = Math.min(30.0f, 60.0f / Math.max(1.0f, entity.getHeight()));
         EntityGuiRenderer.drawLivingEntity(context.getMatrices(), entity, cx, cy, scale, 40.0f);
         context.fill(soulAreaX, soulAreaY, soulAreaX + soulAreaW, soulAreaY + soulAreaH,
                 SOUL_OVERLAYS[MobSoulsClient.soulStyle]);
-        drawBorder(context, soulAreaX, soulAreaY, soulAreaW, soulAreaH, SOUL_OVERLAYS[MobSoulsClient.soulStyle] | 0xFF000000);
+        drawBorder(context, soulAreaX, soulAreaY, soulAreaW, soulAreaH,
+                SOUL_OVERLAYS[MobSoulsClient.soulStyle] | 0xFF000000);
     }
 
     private void renderMobSection(DrawContext context) {
@@ -180,13 +197,13 @@ public class SoulMenuScreen extends Screen {
                     mobAreaX + mobAreaW / 2, mobAreaY + mobAreaH / 2 - 4, 0xFFAAAAAA);
             return;
         }
-        Identifier mobId = ClientSoulData.souls.get(selected);
+        Identifier mobId = soulIds.get(selected);
         LivingEntity entity = getRenderEntity(mobId);
         if (entity != null) {
             float cx = mobAreaX + mobAreaW / 2.0f;
             float cy = mobAreaY + mobAreaH - 6.0f;
             float scale = Math.min(40.0f, 74.0f / Math.max(1.0f, entity.getHeight()));
-            EntityGuiRenderer.drawLivingEntity(context.getMatrices(), entity, cx, cy, scale, -30.0f + 25.0f);
+            EntityGuiRenderer.drawLivingEntity(context.getMatrices(), entity, cx, cy, scale, -5.0f);
         }
 
         MobStats stats = ClientSoulData.stats(mobId);
@@ -214,8 +231,7 @@ public class SoulMenuScreen extends Screen {
 
     private void renderSoulRow(DrawContext context, int mouseX, int mouseY) {
         drawPanel(context, x0 + 6, rowY - 4, PANEL_W - 12, 22);
-        List<Identifier> souls = ClientSoulData.souls;
-        for (int i = 0; i < souls.size(); i++) {
+        for (int i = 0; i < soulIds.size(); i++) {
             int slot = i - scroll;
             if (slot < 0 || slot >= visibleSlots) {
                 continue;
@@ -226,7 +242,7 @@ public class SoulMenuScreen extends Screen {
             }
             context.drawItem(soulStacks.get(i), ix, rowY);
         }
-        if (souls.isEmpty()) {
+        if (soulIds.isEmpty()) {
             context.drawTextWithShadow(this.textRenderer,
                     Text.translatable("gui.mobsouls.no_souls").formatted(Formatting.GRAY),
                     rowX() + 2, rowY + 5, 0xFF888888);
@@ -261,8 +277,7 @@ public class SoulMenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        List<Identifier> souls = ClientSoulData.souls;
-        for (int i = 0; i < souls.size(); i++) {
+        for (int i = 0; i < soulIds.size(); i++) {
             int slot = i - scroll;
             if (slot < 0 || slot >= visibleSlots) {
                 continue;
@@ -279,7 +294,7 @@ public class SoulMenuScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-        int maxScroll = Math.max(0, ClientSoulData.souls.size() - visibleSlots);
+        int maxScroll = Math.max(0, soulIds.size() - visibleSlots);
         int newScroll = MathHelper.clamp(scroll - (int) Math.signum(amount), 0, maxScroll);
         if (newScroll != scroll) {
             scroll = newScroll;
@@ -298,7 +313,7 @@ public class SoulMenuScreen extends Screen {
         super.removed();
         for (LivingEntity entity : renderCache.values()) {
             if (entity != null) {
-                entity.setRemoved(net.minecraft.entity.Entity.RemovalReason.DISCARDED);
+                entity.setRemoved(Entity.RemovalReason.DISCARDED);
             }
         }
         renderCache.clear();

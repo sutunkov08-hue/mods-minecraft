@@ -19,7 +19,6 @@
   "msg.mobsouls.morphed": "Ты превратился: %s",
   "msg.mobsouls.unmorphed": "Ты снова игрок",
   "msg.mobsouls.no_soul": "У тебя нет этой души",
-
   "ability.mobsouls.none": "Нет особой способности",
   "ability.mobsouls.none.desc": "Этот моб не даёт способностей.",
   "ability.mobsouls.dark_flesh": "Тёмная плоть",
@@ -53,5 +52,12 @@
   "ability.mobsouls.frost_armor": "Морозная броня",
   "ability.mobsouls.frost_armor.desc": "Постоянное Сопротивление I.",
   "ability.mobsouls.warrior": "Дух воина",
-  "ability.mobsouls.warrior.desc": "Постоянная Сила I."
+  "ability.mobsouls.warrior.desc": "Постоянная Сила I.",
+  "key.mobsouls.ability": "Активировать способность",
+  "key.mobsouls.creative_menu": "Меню всех душ (креатив)",
+  "msg.mobsouls.ability_used": "Способность использована: %s",
+  "msg.mobsouls.ability_cooldown": "Способность перезаряжается: %sс",
+  "msg.mobsouls.ability_none": "У этого моба нет активируемой способности",
+  "msg.mobsouls.not_morphed": "Ты не превращён в моба",
+  "msg.mobsouls.creative_only": "Меню всех душ доступно только в креативе"
 }
