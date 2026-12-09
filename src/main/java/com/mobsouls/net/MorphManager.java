@@ -38,6 +38,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.World;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -245,6 +246,14 @@ public final class MorphManager {
                 player.getWorld().spawnEntity(bullet);
                 player.getWorld().playSound(null, player.getBlockPos(),
                         SoundEvents.ENTITY_SHULKER_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            case EXPLOSION -> {
+                HitResult hit = player.raycast(10.0, 0.0f, false);
+                Vec3d pos = hit.getType() != HitResult.Type.MISS
+                        ? hit.getPos()
+                        : player.getPos().add(look.multiply(6.0));
+                player.getWorld().createExplosion(player, pos.x, pos.y, pos.z, 3.0f,
+                        World.ExplosionSourceType.MOB);
             }
             default -> {
             }

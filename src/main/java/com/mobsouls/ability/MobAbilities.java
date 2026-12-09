@@ -17,7 +17,7 @@ import java.util.Map;
 
 public final class MobAbilities {
     public enum RangedKind {
-        NONE, ARROW, GHAST_FIREBALL, BLAZE_VOLLEY, SNOWBALL, WITHER_SKULL, SHULKER_BULLET
+        NONE, ARROW, GHAST_FIREBALL, BLAZE_VOLLEY, SNOWBALL, WITHER_SKULL, SHULKER_BULLET, EXPLOSION
     }
 
     public record EffectDef(StatusEffect effect, int amplifier) {
@@ -86,7 +86,7 @@ public final class MobAbilities {
     public static void init() {
         register("dark_flesh", false, RangedKind.NONE, false, StatusEffects.RESISTANCE, 0);
         register("bone_swift", false, RangedKind.ARROW, false, StatusEffects.SPEED, 0);
-        register("explosive_jump", false, RangedKind.NONE, false, StatusEffects.JUMP_BOOST, 1);
+        register("creeper_blast", false, RangedKind.EXPLOSION, false);
         register("night_eyes", false, RangedKind.NONE, false, StatusEffects.NIGHT_VISION, 0);
         register("ender_step", true, RangedKind.NONE, false, StatusEffects.NIGHT_VISION, 0);
         register("fireproof", false, RangedKind.NONE, false, StatusEffects.FIRE_RESISTANCE, 0);
@@ -107,7 +107,7 @@ public final class MobAbilities {
 
         bind("dark_flesh", "zombie", "zombie_villager", "husk", "drowned", "zombie_horse", "zombified_piglin");
         bind("bone_swift", "skeleton", "stray");
-        bind("explosive_jump", "creeper");
+        bind("creeper_blast", "creeper");
         bind("night_eyes", "spider", "cave_spider");
         bind("ender_step", "enderman", "endermite");
         bind("fireproof", "magma_cube");

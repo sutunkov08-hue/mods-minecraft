@@ -69,5 +69,8 @@
   "ability.mobsouls.skull_storm": "Шторм черепов",
   "ability.mobsouls.skull_storm.desc": "Стреляй визер-черепом на G",
   "ability.mobsouls.shulker_shot": "Выстрел шалкера",
-  "ability.mobsouls.shulker_shot.desc": "Стреляй самонаводящейся пулей шалкера на G"
+  "ability.mobsouls.shulker_shot.desc": "Стреляй самонаводящейся пулей шалкера на G",
+  "gui.mobsouls.all_souls": "Все души",
+  "ability.mobsouls.creeper_blast": "Взрыв крипера",
+  "ability.mobsouls.creeper_blast.desc": "Взрыв там, куда целишься, на G"
 }

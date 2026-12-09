@@ -40,6 +40,10 @@ public class SoulMenuScreen extends Screen {
     private final List<ItemStack> soulStacks = new ArrayList<>();
     private final Map<Identifier, LivingEntity> renderCache = new HashMap<>();
 
+    private static boolean showAll = false;
+    private static int savedScroll = 0;
+    private static String savedSelectedId;
+
     private int x0;
     private int y0;
     private int selected = -1;
@@ -64,6 +68,9 @@ public class SoulMenuScreen extends Screen {
     public SoulMenuScreen(boolean creative) {
         super(Text.translatable("gui.mobsouls.title"));
         this.creative = creative;
+        if (creative) {
+            showAll = true;
+        }
     }
 
     public SoulMenuScreen() {
@@ -84,24 +91,36 @@ public class SoulMenuScreen extends Screen {
         rowY = y0 + PANEL_H - 26;
         visibleSlots = (PANEL_W - 48) / 18;
 
-        soulIds = creative ? allMobIds() : new ArrayList<>(ClientSoulData.souls);
+        soulIds = showAll ? allMobIds() : new ArrayList<>(ClientSoulData.souls);
         soulStacks.clear();
         for (Identifier id : soulIds) {
             soulStacks.add(SoulItem.forMob(Registries.ENTITY_TYPE.get(id)));
         }
-        if (selected >= soulIds.size()) {
-            selected = soulIds.isEmpty() ? -1 : 0;
+        selected = -1;
+        if (savedSelectedId != null) {
+            for (int i = 0; i < soulIds.size(); i++) {
+                if (soulIds.get(i).toString().equals(savedSelectedId)) {
+                    selected = i;
+                    break;
+                }
+            }
         }
+        if (selected < 0 && !soulIds.isEmpty()) {
+            selected = 0;
+        }
+        scroll = MathHelper.clamp(savedScroll, 0, Math.max(0, soulIds.size() - visibleSlots));
 
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.transform"), b -> transform())
-                .dimensions(x0 + 10, y0 + 34, 70, 18).build());
+                .dimensions(x0 + 10, y0 + 30, 70, 18).build());
         transformButton = (ButtonWidget) this.children().get(this.children().size() - 1);
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.player"), b -> MobSoulsClient.sendMorph(""))
-                .dimensions(x0 + 10, y0 + 56, 70, 18).build());
+                .dimensions(x0 + 10, y0 + 50, 70, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.variation"), b -> cycleVariation())
-                .dimensions(x0 + 10, y0 + 78, 70, 18).build());
+                .dimensions(x0 + 10, y0 + 70, 70, 18).build());
+        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.mobsouls.all_souls"), b -> toggleShowAll())
+                .dimensions(x0 + 10, y0 + 90, 70, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("X"), b -> close())
-                .dimensions(x0 + 10, y0 + 104, 70, 14).build());
+                .dimensions(x0 + 10, y0 + 112, 70, 14).build());
         prevButton = addDrawableChild(ButtonWidget.builder(Text.literal("<"), b -> scrollBy(-1))
                 .dimensions(x0 + 6, rowY - 4, 14, 22).build());
         nextButton = addDrawableChild(ButtonWidget.builder(Text.literal(">"), b -> scrollBy(1))
@@ -161,6 +180,36 @@ public class SoulMenuScreen extends Screen {
 
     private void cycleVariation() {
         MobSoulsClient.soulStyle = (MobSoulsClient.soulStyle + 1) % SOUL_OVERLAYS.length;
+    }
+
+    private void toggleShowAll() {
+        showAll = !showAll;
+        savedSelectedId = selected >= 0 && selected < soulIds.size()
+                ? soulIds.get(selected).toString() : null;
+        rebuildList();
+    }
+
+    private void rebuildList() {
+        soulIds = showAll ? allMobIds() : new ArrayList<>(ClientSoulData.souls);
+        soulStacks.clear();
+        for (Identifier id : soulIds) {
+            soulStacks.add(SoulItem.forMob(Registries.ENTITY_TYPE.get(id)));
+        }
+        selected = -1;
+        if (savedSelectedId != null) {
+            for (int i = 0; i < soulIds.size(); i++) {
+                if (soulIds.get(i).toString().equals(savedSelectedId)) {
+                    selected = i;
+                    break;
+                }
+            }
+        }
+        if (selected < 0 && !soulIds.isEmpty()) {
+            selected = 0;
+        }
+        scroll = MathHelper.clamp(scroll, 0, Math.max(0, soulIds.size() - visibleSlots));
+        refreshTransformButton();
+        refreshScrollButtons();
     }
 
     @Override
@@ -335,6 +384,9 @@ public class SoulMenuScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
+        savedScroll = scroll;
+        savedSelectedId = selected >= 0 && selected < soulIds.size()
+                ? soulIds.get(selected).toString() : null;
         for (LivingEntity entity : renderCache.values()) {
             if (entity != null) {
                 entity.setRemoved(Entity.RemovalReason.DISCARDED);

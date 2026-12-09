@@ -69,5 +69,8 @@
   "ability.mobsouls.skull_storm": "Skull Storm",
   "ability.mobsouls.skull_storm.desc": "Shoot a wither skull on G",
   "ability.mobsouls.shulker_shot": "Shulker Shot",
-  "ability.mobsouls.shulker_shot.desc": "Shoot a homing shulker bullet on G"
+  "ability.mobsouls.shulker_shot.desc": "Shoot a homing shulker bullet on G",
+  "gui.mobsouls.all_souls": "All souls",
+  "ability.mobsouls.creeper_blast": "Creeper Blast",
+  "ability.mobsouls.creeper_blast.desc": "Explode at where you aim on G"
 }
