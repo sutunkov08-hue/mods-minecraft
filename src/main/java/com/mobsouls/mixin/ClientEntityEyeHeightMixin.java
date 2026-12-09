@@ -2,6 +2,7 @@ package com.mobsouls.mixin;
 
 import com.mobsouls.client.ClientGhostManager;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
@@ -13,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public class ClientEntityEyeHeightMixin {
-    @Inject(method = "getEyeHeight(Lnet/minecraft/entity/EntityPose;)F", at = @At("HEAD"), cancellable = true)
-    private void mobsouls$morphEyeHeightClient(EntityPose pose, CallbackInfoReturnable<Float> cir) {
+    @Inject(method = "getEyeHeight(Lnet/minecraft/entity/EntityPose;Lnet/minecraft/entity/EntityDimensions;)F", at = @At("HEAD"), cancellable = true)
+    private void mobsouls$morphEyeHeightClient(EntityPose pose, EntityDimensions dims, CallbackInfoReturnable<Float> cir) {
         Entity self = (Entity) (Object) this;
         if (!(self instanceof PlayerEntity player) || !self.getWorld().isClient()) {
             return;

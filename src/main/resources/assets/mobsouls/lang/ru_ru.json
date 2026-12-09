@@ -65,5 +65,9 @@
   "ability.mobsouls.flame_volley": "Огненный залп",
   "ability.mobsouls.flame_volley.desc": "Огнестойкость и полёт как в креативе (двойной прыжок на пробел — вкл/выкл); на G — залп огненных зарядов.",
   "ability.mobsouls.snow_slinger": "Снежный стрелок",
-  "ability.mobsouls.snow_slinger.desc": "Сопротивление I; на G — метает снежки."
+  "ability.mobsouls.snow_slinger.desc": "Сопротивление I; на G — метает снежки.",
+  "ability.mobsouls.skull_storm": "Шторм черепов",
+  "ability.mobsouls.skull_storm.desc": "Стреляй визер-черепом на G",
+  "ability.mobsouls.shulker_shot": "Выстрел шалкера",
+  "ability.mobsouls.shulker_shot.desc": "Стреляй самонаводящейся пулей шалкера на G"
 }

@@ -17,7 +17,7 @@ import java.util.Map;
 
 public final class MobAbilities {
     public enum RangedKind {
-        NONE, ARROW, GHAST_FIREBALL, BLAZE_VOLLEY, SNOWBALL
+        NONE, ARROW, GHAST_FIREBALL, BLAZE_VOLLEY, SNOWBALL, WITHER_SKULL, SHULKER_BULLET
     }
 
     public record EffectDef(StatusEffect effect, int amplifier) {
@@ -102,6 +102,8 @@ public final class MobAbilities {
         register("alchemy", false, RangedKind.NONE, false, StatusEffects.REGENERATION, 0);
         register("snow_slinger", false, RangedKind.SNOWBALL, false, StatusEffects.RESISTANCE, 0);
         register("warrior", false, RangedKind.ARROW, false, StatusEffects.STRENGTH, 0);
+        register("skull_storm", false, RangedKind.WITHER_SKULL, true, StatusEffects.WITHER, 0);
+        register("shulker_shot", false, RangedKind.SHULKER_BULLET, false, StatusEffects.RESISTANCE, 0);
 
         bind("dark_flesh", "zombie", "zombie_villager", "husk", "drowned", "zombie_horse", "zombified_piglin");
         bind("bone_swift", "skeleton", "stray");
@@ -112,7 +114,7 @@ public final class MobAbilities {
         bind("sky_bombard", "ghast");
         bind("flame_volley", "blaze");
         bind("slime_jump", "slime");
-        bind("iron_skin", "iron_golem", "shulker");
+        bind("iron_skin", "iron_golem");
         bind("brute_force", "warden", "ravager");
         bind("sharp_fangs", "wolf", "fox", "polar_bear", "panda", "ocelot");
         bind("swift_hooves", "horse", "donkey", "mule", "camel", "llama", "trader_llama");
@@ -121,6 +123,8 @@ public final class MobAbilities {
                 "pufferfish", "tropical_fish", "guardian", "elder_guardian", "frog", "tadpole");
         bind("alchemy", "witch");
         bind("snow_slinger", "snow_golem");
+        bind("shulker_shot", "shulker");
+        bind("skull_storm", "wither");
         bind("warrior", "wither_skeleton", "piglin", "piglin_brute", "vindicator", "pillager", "evoker", "illusioner");
     }
 

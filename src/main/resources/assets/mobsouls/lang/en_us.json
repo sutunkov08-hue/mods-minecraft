@@ -65,5 +65,9 @@
   "ability.mobsouls.flame_volley": "Flame Volley",
   "ability.mobsouls.flame_volley.desc": "Fire Resistance and creative-style flight (double-jump Space to toggle); on G — fires a volley of fire charges.",
   "ability.mobsouls.snow_slinger": "Snow Slinger",
-  "ability.mobsouls.snow_slinger.desc": "Resistance I; on G — throws snowballs."
+  "ability.mobsouls.snow_slinger.desc": "Resistance I; on G — throws snowballs.",
+  "ability.mobsouls.skull_storm": "Skull Storm",
+  "ability.mobsouls.skull_storm.desc": "Shoot a wither skull on G",
+  "ability.mobsouls.shulker_shot": "Shulker Shot",
+  "ability.mobsouls.shulker_shot.desc": "Shoot a homing shulker bullet on G"
 }

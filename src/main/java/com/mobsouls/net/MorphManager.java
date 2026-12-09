@@ -11,7 +11,13 @@ import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.entity.projectile.FireballEntity;
+import net.minecraft.entity.projectile.ShulkerBulletEntity;
 import net.minecraft.entity.projectile.SmallFireballEntity;
+import net.minecraft.entity.projectile.WitherSkullEntity;
+import net.minecraft.entity.projectile.ProjectileUtil;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Direction;
 import net.minecraft.entity.projectile.thrown.SnowballEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
@@ -216,6 +222,29 @@ public final class MorphManager {
                 player.getWorld().spawnEntity(snowball);
                 player.getWorld().playSound(null, player.getBlockPos(),
                         SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            case WITHER_SKULL -> {
+                WitherSkullEntity skull = new WitherSkullEntity(player.getWorld(), player,
+                        look.x, look.y, look.z);
+                skull.setPosition(player.getX(), player.getEyeY() - 0.1, player.getZ());
+                player.getWorld().spawnEntity(skull);
+                player.getWorld().playSound(null, player.getBlockPos(),
+                        SoundEvents.ENTITY_WITHER_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            }
+            case SHULKER_BULLET -> {
+                LivingEntity target = null;
+                HitResult hit = player.raycast(64.0, 0.0f, false);
+                if (hit instanceof EntityHitResult entityHit
+                        && entityHit.getEntity() instanceof LivingEntity living
+                        && living != player) {
+                    target = living;
+                }
+                Direction.Axis axis = Direction.getFacing(look.x, look.y, look.z).getAxis();
+                ShulkerBulletEntity bullet = new ShulkerBulletEntity(player.getWorld(), player, target, axis);
+                bullet.setPosition(player.getX(), player.getEyeY() - 0.1, player.getZ());
+                player.getWorld().spawnEntity(bullet);
+                player.getWorld().playSound(null, player.getBlockPos(),
+                        SoundEvents.ENTITY_SHULKER_SHOOT, SoundCategory.PLAYERS, 1.0f, 1.0f);
             }
             default -> {
             }
